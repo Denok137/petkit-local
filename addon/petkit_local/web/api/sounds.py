@@ -32,8 +32,19 @@ MAX_SOUND_SIZE = 2 * 1024 * 1024  # 2 MB
 MAX_SOUNDS_PER_DEVICE = 10
 
 
+def _runtime_config(request: web.Request) -> dict[str, Any]:
+    """Return the config of whichever app is serving this request.
+
+    Panel routes use the panel's ``cfg``; the device-facing ``dev_sound_get``
+    handler shares these helpers and uses the HTTP app's ``config`` mapping.
+    """
+    if "cfg" in request.app:
+        return request.app["cfg"]
+    return request.app["config"]
+
+
 def _sounds_dir(request: web.Request, device_id: int) -> str:
-    data_dir = request.app["cfg"].get("data_dir", "/data")
+    data_dir = _runtime_config(request).get("data_dir", "/data")
     return os.path.join(data_dir, "sounds", str(device_id))
 
 
@@ -134,7 +145,7 @@ async def api_sounds_upload(request: web.Request) -> web.Response:
     sounds.append(entry)
     _save_sounds(request, d.petkit_id, sounds)
 
-    bucket_endpoint = request.app["cfg"].get("bucket_endpoint", "")
+    bucket_endpoint = _runtime_config(request).get("bucket_endpoint", "")
     if bucket_endpoint:
         sound_list = sound_list_for_device(request, d.petkit_id, bucket_endpoint)
         hub = request.app.get("event_hub")
