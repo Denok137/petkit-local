@@ -235,8 +235,17 @@ async def handle_heartbeat(request: web.Request) -> web.Response:
     ts_ms = int(time.time() * 1000)
 
     if device:
+        was_online = device.online
         device.last_heartbeat = time.time()
         device.online = True
+        if not was_online:
+            # A heartbeat is the only liveness signal for HTTP-only devices
+            # such as the T4. Announce the offline -> online transition to
+            # Home Assistant; setting device.online alone leaves the retained
+            # availability topic at "offline".
+            cb = request.app.get("on_device_seen")
+            if cb is not None:
+                await cb(device)
         note_iot_status(device, request)
 
         cmds = device.pop_commands()
