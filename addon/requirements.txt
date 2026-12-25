@@ -1,5 +1,5 @@
 aiohttp>=3.9,<4
-amqtt>=0.11,<1
+amqtt==0.11.4
 aiomqtt>=2.0,<3
 cryptography>=42
 pyelftools>=0.30
